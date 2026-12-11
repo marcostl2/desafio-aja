@@ -64,11 +64,11 @@
 .primary-card .tile-icon, .pending-card .tile-icon { color: inherit; background: color-mix(in srgb, currentColor 13%, transparent); }
 .primary-card .metric-header [data-slot="card-title"], .primary-card .metric-context { color: inherit; }
 .pending-card {
-  --panel-outline: var(--age-border);
-  background: var(--age-background);
+  --panel-outline: var(--pending-border);
+  background: var(--pending-background);
   color: var(--card-foreground);
 }
-.pending-card .tile-icon { color: var(--age-foreground); }
+.pending-card .tile-icon { color: var(--pending-foreground); }
 .attention-details { display: grid; gap: 16px; }
 .attention-balance { display: grid; gap: 5px; }
 .attention-total { font-size: clamp(29px, 12cqi, 38px); line-height: 1.12; }
@@ -76,7 +76,7 @@
 .pending-card .attention-action {
   color: var(--nav-active-foreground);
   background: var(--nav-active);
-  border-color: var(--age-border);
+  border-color: var(--pending-border);
 }
 .pending-card .attention-action:hover { background: color-mix(in srgb, var(--nav-active) 94%, var(--nav-active-foreground)); }
 .dark .pending-card .attention-action { background: #fff; color: var(--primary-foreground); }

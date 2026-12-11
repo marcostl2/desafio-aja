@@ -41,7 +41,7 @@
   box-shadow: inset 0 0 0 2px var(--ring);
 }
 
-.pending-badge, .payment-badge[data-payment="pending"] { background: var(--age-background); border-color: var(--age-border); color: var(--age-foreground); }
+.pending-badge, .payment-badge[data-payment="pending"] { background: var(--pending-background); border-color: var(--pending-border); color: var(--pending-foreground); }
 
 @media (pointer: coarse) {
   [data-slot="select-item"] { min-height: 44px; }

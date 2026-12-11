@@ -63,9 +63,9 @@
   --agenda-day-background: #f3f1fc;
   --table-header: #f7f6fa;
   --table-focus: #f9f8fc;
-  --age-background: #fcf2e1;
-  --age-border: #eddfc0;
-  --age-foreground: #794d17;
+  --pending-background: #fcf2e1;
+  --pending-border: #eddfc0;
+  --pending-foreground: #794d17;
   --control-shadow: 0 1px 2px #201e2c0d;
   --card-shadow: 0 2px 5px -1px #201e2c14, 0 1px 2px #201e2c08;
 }
@@ -118,9 +118,9 @@
   --agenda-day-background: #473b55;
   --table-header: #2a2638;
   --table-focus: #292437;
-  --age-background: #3c2c21;
-  --age-border: #603f2d;
-  --age-foreground: #ffd49b;
+  --pending-background: #3c2c21;
+  --pending-border: #603f2d;
+  --pending-foreground: #ffd49b;
   --control-shadow: 0 1px 2px #0b081840;
   --card-shadow: 0 2px 5px -1px #0b081850, 0 1px 2px #0b081830;
 }

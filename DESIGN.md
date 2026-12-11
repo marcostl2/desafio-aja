@@ -29,10 +29,12 @@ O violeta identifica o faturamento, a seleção ativa e as ações primárias. O
 | `--muted-foreground` | `#625E71` | `#B9B1C9` | Rótulos e contexto |
 | `--primary` | `#5545C9` | `#DFB2FF` | Ação ou seleção em destaque |
 | `--primary-foreground` | `#FFFFFF` | `#160D27` | Texto e ícones sobre a cor primária |
-| `--age-background` | `#FCF2E1` | `#3C2C21` | Fundo de pendências |
+| `--pending-background` | `#FCF2E1` | `#3C2C21` | Fundo de pendências |
+| `--pending-border` | `#EDDFC0` | `#603F2D` | Contorno de pendências |
+| `--pending-foreground` | `#794D17` | `#FFD49B` | Ícone do card e texto dos badges de pendência |
 | `--ring` | `#6552D8` | `#BCABFF` | Contorno de foco por teclado |
 
-No Figma, as coleções **Colors** (tema claro) e **Dark colors** usam os mesmos nomes em inglês, em `kebab-case`. Os 26 tokens de cor de cada coleção têm a variável CSS indicada no campo de sintaxe Web do Figma. Por exemplo, `action-primary-bg` indica `var(--primary)` e `state-pending-bg` indica `var(--age-background)`. No código, a classe `.dark` troca os valores dos tokens. O gráfico tem cores próprias para distinguir o mês selecionado do anterior. [Figma](https://www.figma.com/design/ZFjghPAtnbLPoJ72CQ7q9k/Clinica-Aurora?node-id=1-3&t=AaCRlN64n0LzYzwf-1) · [Tema da aplicação](app/globals.css) · [Estilos do gráfico](app/styles/dashboard.css)
+No Figma, as coleções **Colors** (tema claro) e **Dark colors** usam os mesmos nomes em inglês, em `kebab-case`. Os 26 tokens de cor de cada coleção têm a variável CSS indicada no campo de sintaxe Web do Figma. Por exemplo, `action-primary-bg` indica `var(--primary)` e `state-pending-bg` indica `var(--pending-background)`. No código, a classe `.dark` troca os valores dos tokens. O gráfico tem cores próprias para distinguir o mês selecionado do anterior. [Figma](https://www.figma.com/design/ZFjghPAtnbLPoJ72CQ7q9k/Clinica-Aurora?node-id=1-3&t=AaCRlN64n0LzYzwf-1) · [Tema da aplicação](app/globals.css) · [Estilos do gráfico](app/styles/dashboard.css)
 
 ## Marca, tipografia e números
 
