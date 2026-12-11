@@ -1,31 +1,27 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ComponentType, type FormEvent, type SVGProps } from "react";
-import { Banknote, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, CreditCard, ReceiptText, Search, UsersRound, Wallet } from "lucide-react";
+import { useMemo, useRef, useState, type ComponentType, type FormEvent, type SVGProps } from "react";
+import { Toast } from "@base-ui/react/toast";
+import { Banknote, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, CreditCard, Info, ReceiptText, Search, UsersRound, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeading } from "@/components/page-heading";
+import { MetricCard } from "@/components/metric-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { activeFilterCount, ConsultationFilterFields, emptyFilters, MobileConsultationFilters, useMobileConsultationLayout } from "@/components/consultation-filters";
+import { Select, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { appointments, cutoff, monthOptions, months, pendingReceipts } from "@/lib/aurora-data";
-import { compareAppointmentDates, consultationPaymentStatus, daysSince, isPaymentMethod, paymentMethods, sumInCents, type Appointment, type PaymentMethod } from "@/lib/clinic";
+import { appointments, cutoff, months, paymentOptions, pendingReceipts } from "@/lib/aurora-data";
+import { compareAppointmentDates, consultationPaymentStatus, daysSince, isPaymentMethod, sumInCents, toCents, type Appointment, type PaymentMethod } from "@/lib/clinic";
 import { money, monthName, shortDate } from "@/lib/format";
 import { recordReceipt, useReceipts } from "@/lib/receipts";
 
 const pageSize = 10;
-const monthFilters = [{ value: "", label: "Todos os meses" }, ...monthOptions];
-const ageFilters = [
-  { value: "all", label: "Qualquer tempo" },
-  { value: "over-30", label: "Mais de 30 dias" },
-];
-const paymentOptions = paymentMethods.map((method) => ({ value: method, label: method }));
-const paymentFilters = [{ value: "", label: "Forma de pagamento" }, ...paymentOptions];
 const allAppointments = [...appointments].sort((a, b) => compareAppointmentDates(b, a));
 const appointmentLabels: Record<string, string> = {
   agendada: "Agendada",
@@ -51,7 +47,7 @@ function PaymentBadge({ status }: { status: keyof typeof paymentLabels }) {
 }
 
 function AgeBadge({ days }: { days: number }) {
-  return <Badge variant="outline" className={days > 30 ? "age-badge" : undefined}>{days} {days === 1 ? "dia" : "dias"}<span className="sr-only"> desde a consulta</span></Badge>;
+  return <Badge variant="outline" className={days > 30 ? "pending-badge" : undefined}>{days} {days === 1 ? "dia" : "dias"}<span className="sr-only"> desde a consulta</span></Badge>;
 }
 
 function PixIcon(props: SVGProps<SVGSVGElement>) {
@@ -90,44 +86,22 @@ function searchable(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").trim();
 }
 
-function QueueFilter({ label, items, value, defaultValue, onChange }: {
-  label: string;
-  items: { value: string; label: string }[];
-  value: string;
-  defaultValue: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Select items={items} value={value} onValueChange={(next) => onChange(next ?? defaultValue)}>
-      <SelectTrigger className="queue-filter" aria-label={label} data-filtered={value !== defaultValue}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-}
-
 export function Consultations() {
+  const isMobile = useMobileConsultationLayout();
   const receipts = useReceipts();
   const [view, setView] = useState<keyof typeof listLabels>("pending");
+  const [filters, setFilters] = useState(emptyFilters);
+  const { month, olderOnly, paymentFilter } = filters;
   const [query, setQuery] = useState("");
-  const [month, setMonth] = useState("");
-  const [olderOnly, setOlderOnly] = useState(false);
-  const [paymentFilter, setPaymentFilter] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [registering, setRegistering] = useState(false);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
-  const [feedback, setFeedback] = useState("");
+  const { add: notify } = Toast.useToastManager();
   const [error, setError] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const focusPaymentField = useCallback((element: HTMLButtonElement | null) => { element?.focus(); }, []);
+  const dialogTitleRef = useRef<HTMLHeadingElement>(null);
 
   const showPending = view === "pending";
   const showPaid = view === "paid";
@@ -158,44 +132,37 @@ export function Consultations() {
     row,
     age: showPending ? daysSince(row.data, cutoff) : null,
     payment: consultationPaymentStatus(row, cutoff, receipts),
-    amount: money(Math.round(row.valor * 100)),
+    amount: money(toCents(row.valor)),
     date: shortDate(row.data),
   }));
-  const clearable = Boolean(query || month || filteredByAge || activePaymentFilter);
+  const clearable = Boolean(query) || activeFilterCount(filters, view) > 0;
   const matchingCount = `${matching.length} ${matching.length === 1 ? "consulta" : "consultas"}`;
   const selectedPayment = selected && consultationPaymentStatus(selected, cutoff, receipts);
   const canRegister = selectedPayment === "pending";
-  const showPaymentForm = registering && canRegister;
   const selectedMethod = selected && paymentMethodFor(selected);
   const queueClear = showPending && pending.length === 0;
   const metrics = [
-    { label: "Valor a conferir", value: money(sumInCents(pending)), detail: `${pending.length} atendimentos sem baixa`, icon: Wallet, tone: "violet" },
+    { label: "Valor pendente", value: money(sumInCents(pending)), detail: `${pending.length} atendimentos sem baixa`, icon: Wallet, tone: "violet" },
     { label: "Há mais de 30 dias", value: money(sumInCents(aged)), detail: `${aged.length} atendimentos`, icon: CalendarClock, tone: "amber" },
     { label: "Pacientes com pendências", value: patients, detail: "Pacientes distintos na fila", icon: UsersRound, tone: "mint" },
-  ];
+  ] as const;
 
-  function clearFilters() {
-    setQuery("");
-    setMonth("");
-    setOlderOnly(false);
-    setPaymentFilter("");
+  function applyFilters(next: typeof filters) {
+    setFilters(next);
     setPage(1);
-    searchRef.current?.focus();
   }
 
   function openDetails(row: Appointment, trigger: HTMLButtonElement) {
     triggerRef.current = trigger;
     setSelected(row);
-    setRegistering(false);
     setMethod(null);
     setError("");
-    setFeedback("");
     setDialogOpen(true);
   }
 
   function submitReceipt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || !showPaymentForm || !method) return;
+    if (!selected || !canRegister || !method) return;
     const result = recordReceipt(selected.id, method);
     if (result === "storage-error" || result === "invalid") {
       setError("O recebimento não foi salvo. Verifique o armazenamento do navegador e tente novamente.");
@@ -204,9 +171,12 @@ export function Consultations() {
     if (showPending) triggerRef.current = null;
     setPage(activePage);
     setDialogOpen(false);
-    setFeedback(result === "saved"
-      ? `Recebimento de ${money(Math.round(selected.valor * 100))} registrado para ${selected.paciente}.`
-      : "Este recebimento já foi registrado.");
+    notify({
+      id: "receipt-result",
+      type: result === "saved" ? "success" : "info",
+      title: result === "saved" ? "Recebimento registrado" : "Recebimento já registrado",
+      description: `${selected.paciente} – ${money(toCents(selected.valor))}`,
+    });
   }
 
   return (
@@ -221,32 +191,23 @@ export function Consultations() {
           <Badge id="corte-recebimentos" variant="outline">Até <time dateTime={cutoff}>{shortDate(cutoff)}</time></Badge>
         </header>
         <div className="metric-grid receipt-metrics">
-          {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
-            <Card className="panel metric-card" key={label}>
-              <CardHeader className="metric-header">
-                <CardTitle>{label}</CardTitle>
-                <span className="tile-icon" data-tone={tone}><Icon aria-hidden="true" /></span>
-              </CardHeader>
-              <CardContent>
-                <p className="metric-value">{value}</p>
-                <p className="metric-context">{detail}</p>
-              </CardContent>
-            </Card>
+          {metrics.map(({ detail, ...metric }) => (
+            <MetricCard key={metric.label} {...metric}>{detail}</MetricCard>
           ))}
         </div>
       </section>
 
       <Card className="panel queue-panel" role="region" aria-label="Lista de consultas">
         <CardHeader>
-          <ToggleGroup value={[view]} aria-label="Visualização da lista" className="queue-views"
+          <ToggleGroup value={[view]} aria-label="Visualização da lista" className="queue-views primary-selection"
             onValueChange={([value]) => {
               if (value === "pending" || value === "paid" || value === "all") {
                 setView(value);
                 setPage(1);
               }
             }}>
-            <ToggleGroupItem value="pending" aria-label={`Pendências de pagamento, ${pending.length}`}>
-              Pendências <Badge variant="secondary" className="queue-view-count">{pending.length}</Badge>
+            <ToggleGroupItem value="pending" aria-label={`Pendentes de pagamento, ${pending.length}`}>
+              Pendentes <Badge variant="secondary" className="queue-view-count">{pending.length}</Badge>
             </ToggleGroupItem>
             <ToggleGroupItem value="paid">Pagas</ToggleGroupItem>
             <ToggleGroupItem value="all">Todas</ToggleGroupItem>
@@ -256,26 +217,17 @@ export function Consultations() {
           <div className="queue-search">
             <Search aria-hidden="true" />
             <Input id="buscar" ref={searchRef} type="search" aria-label="Buscar paciente, procedimento ou ID"
-              placeholder="Paciente, procedimento ou ID" value={query}
-              onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+              placeholder={isMobile ? "Buscar" : "Paciente, procedimento ou ID"} value={query}
+              onChange={event => { setQuery(event.target.value); setPage(1); }} />
           </div>
-          <QueueFilter label="Mês do atendimento" items={monthFilters}
-            value={month} defaultValue="" onChange={(value) => { setMonth(value); setPage(1); }} />
-          {showPending && (
-            <QueueFilter label="Tempo desde a consulta" items={ageFilters}
-              value={olderOnly ? "over-30" : "all"} defaultValue="all"
-              onChange={(value) => { setOlderOnly(value === "over-30"); setPage(1); }} />
-          )}
-          {showPaid && (
-            <QueueFilter label="Forma de pagamento" items={paymentFilters}
-              value={paymentFilter} defaultValue="" onChange={(value) => { setPaymentFilter(value); setPage(1); }} />
-          )}
-          {clearable && <Button variant="ghost" onClick={clearFilters}>Limpar filtros</Button>}
+          <MobileConsultationFilters view={view} filters={filters} onChange={applyFilters} searchRef={searchRef} />
+          <ConsultationFilterFields view={view} filters={filters} onChange={applyFilters} />
+          {clearable && <Button variant="ghost" className="queue-clear" onClick={() => {
+            setQuery("");
+            applyFilters(emptyFilters);
+            searchRef.current?.focus();
+          }}>Limpar filtros</Button>}
         </CardContent>
-        <div role="status">
-          {feedback && <p className="receipt-feedback"><CheckCircle2 aria-hidden="true" /> {feedback}</p>}
-        </div>
-
         {displayed.length ? (
           <>
             <ul className="consultation-list" aria-label={listLabels[view]} role="list">
@@ -378,55 +330,52 @@ export function Consultations() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="receipt-dialog sm:max-w-md" showCloseButton={false}
-          finalFocus={() => triggerRef.current?.getClientRects().length ? triggerRef.current : searchRef.current ?? false}>
+        <DialogContent className="receipt-dialog sm:max-w-md" showCloseButton={false} initialFocus={dialogTitleRef}
+          finalFocus={() => triggerRef.current?.getClientRects().length ? triggerRef.current : searchRef.current}>
           <DialogHeader>
-            <span className="tile-icon mb-2" data-tone="violet"><ReceiptText aria-hidden="true" /></span>
-            <DialogTitle>Detalhes da consulta</DialogTitle>
+            <span className="tile-icon" data-tone="violet"><ReceiptText aria-hidden="true" /></span>
+            <DialogTitle ref={dialogTitleRef} tabIndex={-1} className="outline-none">Detalhes da consulta</DialogTitle>
             <DialogDescription>Consulta {selected?.id}</DialogDescription>
           </DialogHeader>
           {selected && selectedPayment && (
-            <form onSubmit={submitReceipt} className="flex flex-col gap-4">
-              <dl className="receipt-details">
-                <div><dt>Paciente</dt><dd>{selected.paciente}</dd></div>
-                <div><dt>Valor</dt><dd>{money(Math.round(selected.valor * 100))}</dd></div>
-                <div><dt>Procedimento</dt><dd>{selected.procedimento}</dd></div>
-                <div><dt>Data e hora</dt><dd><time dateTime={`${selected.data}T${selected.hora}`}>{shortDate(selected.data)} às {selected.hora}</time></dd></div>
-                <div><dt>Profissional</dt><dd>{selected.profissional}</dd></div>
-                <div><dt>Status da consulta</dt><dd>{appointmentLabels[selected.status] ?? selected.status}</dd></div>
-                <div><dt>Pagamento</dt><dd><PaymentBadge status={selectedPayment} /></dd></div>
-                {selectedPayment === "received" && (
-                  <div><dt>Forma de pagamento</dt><dd><PaymentMethodLabel method={selectedMethod} /></dd></div>
-                )}
-              </dl>
-              {showPaymentForm && (
-                <FieldGroup>
+            <form onSubmit={submitReceipt} className="receipt-form">
+              <div className="receipt-form-body">
+                <dl className="receipt-details">
+                  <div><dt>Paciente</dt><dd>{selected.paciente}</dd></div>
+                  <div><dt>Valor</dt><dd>{money(toCents(selected.valor))}</dd></div>
+                  <div><dt>Procedimento</dt><dd>{selected.procedimento}</dd></div>
+                  <div><dt>Data e hora</dt><dd><time dateTime={`${selected.data}T${selected.hora}`}>{shortDate(selected.data)} às {selected.hora}</time></dd></div>
+                  <div><dt>Profissional</dt><dd>{selected.profissional}</dd></div>
+                  <div><dt>Status da consulta</dt><dd>{appointmentLabels[selected.status] ?? selected.status}</dd></div>
+                  <div><dt>Pagamento</dt><dd><PaymentBadge status={selectedPayment} /></dd></div>
+                  {selectedPayment === "received" && (
+                    <div><dt>Forma de pagamento</dt><dd><PaymentMethodLabel method={selectedMethod} /></dd></div>
+                  )}
+                </dl>
+                {canRegister && (
                   <Field>
                     <FieldLabel htmlFor="forma-pagamento" id="payment-label">Forma de pagamento</FieldLabel>
                     <Select items={paymentOptions} value={method} required onValueChange={setMethod}>
-                      <SelectTrigger ref={focusPaymentField} id="forma-pagamento" aria-labelledby="payment-label"
+                      <SelectTrigger id="forma-pagamento" aria-labelledby="payment-label"
                         aria-describedby="payment-description" className="w-full">
                         <SelectValue placeholder="Selecione uma forma de pagamento" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {paymentOptions.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                        </SelectGroup>
-                      </SelectContent>
+                      <SelectOptions items={paymentOptions} />
                     </Select>
-                    <FieldDescription id="payment-description">Confira o comprovante antes de confirmar a baixa.</FieldDescription>
+                    <FieldDescription id="payment-description" className="receipt-proof-alert" role="note">
+                      <Info aria-hidden="true" /> Confira o comprovante antes de confirmar a baixa.
+                    </FieldDescription>
                   </Field>
-                </FieldGroup>
-              )}
-              {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
+                )}
+                {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
+              </div>
               <DialogFooter>
                 <DialogClose render={<Button variant="outline" type="button" />}>
-                  {showPaymentForm ? "Cancelar" : "Fechar"}
+                  {canRegister ? "Cancelar" : "Fechar"}
                 </DialogClose>
                 {canRegister && (
-                  <Button type={showPaymentForm ? "submit" : "button"} disabled={showPaymentForm && !method}
-                    onClick={showPaymentForm ? undefined : () => setRegistering(true)}>
-                    {showPaymentForm ? "Confirmar recebimento" : "Registrar recebimento"}
+                  <Button type="submit" disabled={!method}>
+                    Registrar recebimento
                   </Button>
                 )}
               </DialogFooter>

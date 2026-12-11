@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 62" role="img" aria-labelledby="aurora-title">
-  <title id="aurora-title">Clínica Aurora · Brisa</title>
+  <title id="aurora-title">Clínica Aurora – Brisa</title>
   <style>
     @media (prefers-color-scheme: dark) {
       path { fill: #AB99FF; }

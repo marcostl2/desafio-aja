@@ -51,7 +51,7 @@ function ThemeControl() {
       <TooltipProvider delay={300}>
         <ToggleGroup
           aria-labelledby={themeLabelId}
-          className="profile-theme-options"
+          className="profile-theme-options primary-selection"
           value={selectedTheme ? [selectedTheme] : []}
           onValueChange={([value]) => { if (value) setTheme(value); }}
         >

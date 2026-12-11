@@ -1,8 +1,12 @@
 import { ClinicModules } from "@/components/clinic-modules";
 import { PageHeading } from "@/components/page-heading";
 import { MenuAccountSettings } from "@/components/profile-menu";
+import { pageOpenGraph } from "@/lib/open-graph";
 
-export const metadata = { title: "Menu" };
+export const metadata = {
+  title: "Menu",
+  openGraph: pageOpenGraph("Menu", "Acesse o perfil da Dra. Helena, os dados da Clínica Aurora e as preferências de tema da demonstração.", "/menu"),
+};
 
 export default function MenuPage() {
   return (

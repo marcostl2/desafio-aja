@@ -148,6 +148,16 @@ function SelectSeparator({
   )
 }
 
+function SelectOptions({ items }: { items: ReadonlyArray<{ value: string; label: string }> }) {
+  return (
+    <SelectContent>
+      <SelectGroup>
+        {items.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+      </SelectGroup>
+    </SelectContent>
+  )
+}
+
 function SelectScrollUpButton({
   className,
   ...props
@@ -192,6 +202,7 @@ export {
   SelectGroup,
   SelectItem,
   SelectLabel,
+  SelectOptions,
   SelectScrollDownButton,
   SelectScrollUpButton,
   SelectSeparator,

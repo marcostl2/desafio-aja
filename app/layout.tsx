@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { ThemeProvider } from "next-themes";
 import { ClinicShell } from "@/components/clinic-shell";
+import { siteOrigin } from "@/lib/open-graph";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Dashboard · Clínica Aurora", template: "%s · Clínica Aurora" },
+  metadataBase: siteOrigin,
+  title: { default: "Dashboard – Clínica Aurora", template: "%s – Clínica Aurora" },
   description: "Dashboard de faturamento, agenda e conferência de recebimentos da Clínica Aurora.",
   icons: { icon: { url: "/brand/aurora-brisa-simbolo.svg", type: "image/svg+xml", sizes: "any" } },
 };

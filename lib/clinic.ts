@@ -21,8 +21,12 @@ export function isPaymentMethod(value: string): value is PaymentMethod {
   return paymentMethods.some((method) => method === value);
 }
 
+export function toCents(value: number) {
+  return Math.round(value * 100);
+}
+
 export function sumInCents(rows: Appointment[]) {
-  return rows.reduce((total, row) => total + Math.round(row.valor * 100), 0);
+  return rows.reduce((total, row) => total + toCents(row.valor), 0);
 }
 
 export function consultationPaymentStatus(row: Appointment, cutoff: string, receipts: Receipts): PaymentStatus {
@@ -86,7 +90,7 @@ function revenueGroups(rows: Appointment[], field: "procedimento" | "origem") {
   for (const row of rows) {
     const key = row[field];
     const group = groups.get(key) ?? { revenue: 0, count: 0 };
-    group.revenue += Math.round(row.valor * 100);
+    group.revenue += toCents(row.valor);
     group.count += 1;
     groups.set(key, group);
   }

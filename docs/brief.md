@@ -23,7 +23,7 @@ Em 11/12, **42 atendimentos de 34 pacientes** somavam **R$ 64.107,00 sem pagamen
 
 Também houve 61 faltas e 62 cancelamentos até o corte, com R$ 130.247,50 em valor nominal de agenda. Estimar quanto desse valor seria recuperável exigiria saber se os horários foram repostos e se os pacientes reagendaram. **A conciliação é a prioridade porque o serviço já foi prestado, cada valor tem uma consulta identificável e Helena consegue resolver um caso durante a sessão.**
 
-## Tela 1 · Dashboard
+## Tela 1 – Dashboard
 
 **Dezembro abre com o período explícito “1 a 11 de dezembro”.** No topo, Helena lê “A clínica faturou R$ 56.393,00, 21,2% acima de 1 a 11 de novembro”. Abaixo, vê 60 consultas realizadas, 9 faltas e 9 cancelamentos. Os 160 agendamentos de 12 a 31/12 aparecem à parte, com R$ 170.817,50 em valor de agenda futura.
 
@@ -31,11 +31,11 @@ O seletor de mês permite investigar a dúvida que a trouxe ao sistema. Ao escol
 
 O card **Recebimentos a conferir** destaca o total de **R$ 64.107,00** na base original. A linha abaixo mostra quanto desse total vem do mês selecionado, como **R$ 4.860,00 em dezembro** ou **R$ 25.331,00 em novembro**. O botão **Conferir recebimentos** abre a fila completa de pendências.
 
-## Tela 2 · Consultas
+## Tela 2 – Consultas
 
 Ao entrar, Helena vê as 42 pendências ordenadas da mais antiga à mais recente, com filtro por mês. Cada linha mostra paciente, data, procedimento, valor e dias desde o atendimento. No filtro **Tempo desde a consulta**, a opção **Mais de 30 dias** mostra os 29 casos mais antigos. **Todas** reúne as 706 consultas, com colunas separadas para o status do atendimento e do pagamento. O contador na navegação acompanha a fila geral.
 
-Na linha da consulta, **Ver detalhes** abre o painel do atendimento. Em uma pendência, Helena usa **Registrar recebimento** depois de verificar o comprovante, informa a forma de pagamento e confirma. A consulta sai de **Pendências** e aparece como **Recebido** em **Todas**. O saldo é recalculado e o Dashboard atualiza o mês do atendimento. Na demonstração, a alteração persiste no navegador e a mesma consulta só pode ser baixada uma vez.
+Na linha da consulta, **Ver detalhes** abre o painel do atendimento. Em uma pendência, Helena confere o comprovante, escolhe a forma de pagamento e clica em **Registrar recebimento**. A confirmação aparece no topo da tela. A consulta sai de **Pendentes** e aparece como **Recebido** em **Todas**. O saldo é recalculado e o Dashboard atualiza o mês do atendimento. Na demonstração, a alteração persiste no navegador e a mesma consulta só pode ser baixada uma vez.
 
 **Exemplo com a consulta c0491.** Em 03/12, o Paciente 138 realizou um bioestimulador de R$ 2.690,00. Se Helena confirmar esse recebimento, a fila passa de 42 para 41 consultas, o saldo cai para R$ 61.417,00 e o faturamento de dezembro sobe para R$ 59.083,00. São os resultados esperados da simulação, a partir da base original.
 

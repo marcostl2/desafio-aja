@@ -9,9 +9,10 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { FutureAgenda } from "@/components/future-agenda";
+import { MetricCard } from "@/components/metric-card";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { appointments, currentMonth, cutoff, monthOptions, months, pendingReceipts, reportMonth, reportMonthHref } from "@/lib/aurora-data";
 import { monthEnd, previousMonth, revenueBuckets, sumInCents, summarizePeriod } from "@/lib/clinic";
 import { agendaInsight, revenueInsight } from "@/lib/month-insights";
@@ -37,29 +38,28 @@ function MonthSummary({ selected }: { selected: string }) {
   const partial = selected === currentMonth;
   const end = partial ? Number(cutoff.slice(-2)) : monthEnd(selected);
   const previous = previousMonth(selected);
-  const showComparison = months.includes(previous);
   const previousEnd = partial ? Math.min(end, monthEnd(previous)) : monthEnd(previous);
   const currentPeriod = summarizePeriod(appointments, selected, end, receipts);
-  const previousPeriod = summarizePeriod(appointments, previous, previousEnd, receipts);
+  const comparison = months.includes(previous)
+    ? summarizePeriod(appointments, previous, previousEnd, receipts)
+    : null;
   const current = currentPeriod.totals;
-  const compare = previousPeriod.totals;
-  const delta = compare.revenue ? ((current.revenue - compare.revenue) / compare.revenue) * 100 : null;
-  const comparison = showComparison ? previousPeriod : null;
+  const previousRevenue = comparison?.totals.revenue ?? 0;
+  const delta = previousRevenue ? ((current.revenue - previousRevenue) / previousRevenue) * 100 : null;
   const insights = [revenueInsight(currentPeriod, comparison), agendaInsight(currentPeriod, comparison)];
   const periods = partial ? [3, 6, 9, end] : [7, 14, 21, end];
   const series = revenueBuckets(appointments, selected, end, receipts, periods);
-  const prevSeries = revenueBuckets(appointments, previous, previousEnd, receipts, periods);
+  const prevSeries = comparison ? revenueBuckets(appointments, previous, previousEnd, receipts, periods) : [];
   const pending = pendingReceipts(receipts);
   const monthPending = pending.filter((row) => row.data.startsWith(selected));
   const periodLabel = `1 a ${end} de ${monthName(selected).toLowerCase()}`;
   const compareLabel = partial ? `1 a ${previousEnd} de ${monthName(previous).toLowerCase()}` : monthName(previous).toLowerCase();
   const kpis = [
-    { label: "Faturamento", value: money(current.revenue), icon: CircleDollarSign, tone: "violet" },
     { label: "Consultas realizadas", value: current.attended, icon: CalendarCheck, tone: "mint" },
     { label: "Faltas", value: current.noShows, icon: UserRoundX, tone: "amber" },
     { label: "Cancelamentos", value: current.canceled, icon: CalendarX2, tone: "rose" },
-  ];
-  const max = Math.max(1, ...series, ...(showComparison ? prevSeries : []));
+  ] as const;
+  const max = Math.max(1, ...series, ...prevSeries);
   const tick = Math.ceil(max / 4 / 500_000) * 500_000;
   const ceiling = 4 * tick;
 
@@ -72,39 +72,28 @@ function MonthSummary({ selected }: { selected: string }) {
             <CalendarDays aria-hidden="true" />
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {monthOptions.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-            </SelectGroup>
-          </SelectContent>
+          <SelectOptions items={monthOptions} />
         </Select>
       </PageHeading>
 
-      <section className="metric-grid" aria-label={`Indicadores de ${periodLabel} de ${selected.slice(0, 4)}`}>
-        {kpis.map(({ label, value, icon: Icon, tone }, index) => (
-          <Card className="panel metric-card" key={label}>
-            <CardHeader className="metric-header">
-              <CardTitle>{label}</CardTitle>
-              <span className="tile-icon" data-tone={tone}><Icon aria-hidden="true" /></span>
-            </CardHeader>
-            <CardContent>
-              <p className="metric-value">{value}</p>
-              {index === 0 && delta !== null && (
-                <p className="metric-context">
-                  <span className="metric-delta" data-negative={delta < 0}>
-                    {delta < 0 ? <ArrowDownRight aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
-                    {delta < 0 ? "−" : delta > 0 ? "+" : ""}{pct(delta)}
-                  </span>
-                  <span>vs. {compareLabel}</span>
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+      <section className="metric-grid dashboard-metrics" aria-label={`Indicadores de ${periodLabel} de ${selected.slice(0, 4)}`}>
+        <MetricCard label="Faturamento" value={money(current.revenue)} icon={CircleDollarSign} tone="violet" primary>
+          {delta !== null ? (
+            <>
+              <span className="metric-delta" data-negative={delta < 0}>
+                {delta < 0 ? <ArrowDownRight aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
+                {delta < 0 ? "−" : delta > 0 ? "+" : ""}{pct(delta)}
+              </span>
+              <span>vs. {compareLabel}</span>
+            </>
+          ) : null}
+        </MetricCard>
+        {kpis.map(metric => <MetricCard key={metric.label} {...metric} />)}
       </section>
 
       <div className="dashboard-detail">
-        <Card className="panel attention-card" role="region" aria-labelledby="dashboard-receipts-title">
+        <Card className="panel attention-card pending-card"
+          role="region" aria-labelledby="dashboard-receipts-title">
           <CardHeader className="dashboard-aside-header">
             <h2 id="dashboard-receipts-title">Pagamentos pendentes</h2>
             <span className="tile-icon"><ReceiptText aria-hidden="true" /></span>
@@ -128,7 +117,7 @@ function MonthSummary({ selected }: { selected: string }) {
               <span className="tile-icon" data-tone="violet"><ChartNoAxesColumnIncreasing aria-hidden="true" /></span>
               <div>
                 <h2 id="dashboard-insight-title" className="panel-title">Insights do mês</h2>
-                <p>{showComparison ? `${partial ? periodLabel : monthName(selected)} vs. ${compareLabel}` : monthName(selected)}</p>
+                <p>{comparison ? `${partial ? periodLabel : monthName(selected)} vs. ${compareLabel}` : monthName(selected)}</p>
               </div>
             </CardHeader>
             <CardContent className="insight-grid">
@@ -146,24 +135,24 @@ function MonthSummary({ selected }: { selected: string }) {
               <div>
                 <CardTitle className="panel-title">Faturamento por período</CardTitle>
                 <CardDescription className="mt-1">
-                  {partial && showComparison
+                  {partial && comparison
                     ? `Dias 1 a ${end} em ${monthName(selected).toLowerCase()} e ${monthName(previous).toLowerCase()}`
                     : "Consultas realizadas e pagas"}
                 </CardDescription>
               </div>
               <div className="chart-legend">
                 <span><i />{monthName(selected)} <strong>{money(current.revenue)}</strong></span>
-                {showComparison && <span><i />{monthName(previous)} <strong>{money(compare.revenue)}</strong></span>}
+                {comparison && <span><i />{monthName(previous)} <strong>{money(previousRevenue)}</strong></span>}
               </div>
             </CardHeader>
             <CardContent>
               <figure>
-                <figcaption className="sr-only">Faturamento por intervalo em {monthName(selected)}{showComparison ? ` e ${monthName(previous)}` : ""}</figcaption>
+                <figcaption className="sr-only">Faturamento por intervalo em {monthName(selected)}{comparison ? ` e ${monthName(previous)}` : ""}</figcaption>
                 <ul className="sr-only">
                   {periods.map((to, index) => (
                     <li key={to}>
                       Dias {index === 0 ? 1 : periods[index - 1] + 1}{index === periods.length - 1 && !partial ? " ao fim do mês" : ` a ${to}`}, {money(series[index])}
-                      {showComparison && ` em ${monthName(selected)} e ${money(prevSeries[index])} em ${monthName(previous)}`}
+                      {comparison && ` em ${monthName(selected)} e ${money(prevSeries[index])} em ${monthName(previous)}`}
                     </li>
                   ))}
                 </ul>
@@ -180,8 +169,8 @@ function MonthSummary({ selected }: { selected: string }) {
                       return (
                         <div className="chart-group" key={endDay}>
                           <div className="chart-bars">
-                            <span className="chart-bar" title={`${monthName(selected)} · ${money(series[index])}`} style={{ height: `${series[index] / ceiling * 100}%` }} />
-                            {showComparison && <span className="chart-bar previous" title={`${monthName(previous)} · ${money(prevSeries[index])}`} style={{ height: `${prevSeries[index] / ceiling * 100}%` }} />}
+                            <span className="chart-bar" title={`${monthName(selected)} – ${money(series[index])}`} style={{ height: `${series[index] / ceiling * 100}%` }} />
+                            {comparison && <span className="chart-bar previous" title={`${monthName(previous)} – ${money(prevSeries[index])}`} style={{ height: `${prevSeries[index] / ceiling * 100}%` }} />}
                           </div>
                           <span className="chart-label">{
                             lastGroup && !partial ? `${startDay} ao fim` : `${startDay} a ${endDay}`

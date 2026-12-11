@@ -1,5 +1,5 @@
 import data from "@/dados.json";
-import { outstanding, type Receipts } from "@/lib/clinic";
+import { outstanding, paymentMethods, type Receipts } from "@/lib/clinic";
 import { monthName } from "@/lib/format";
 
 export const appointments = data.consultas;
@@ -11,9 +11,10 @@ export const monthOptions = months.map((month) => ({
   label: `${monthName(month)} ${month.slice(0, 4)}`,
 }));
 export const receiptCandidates = outstanding(appointments, cutoff, {});
+export const paymentOptions = paymentMethods.map(method => ({ value: method, label: method }));
 
 export function pendingReceipts(receipts: Receipts) {
-  return outstanding(receiptCandidates, cutoff, receipts);
+  return receiptCandidates.filter(row => !receipts[row.id]);
 }
 
 const reportMonthParam = "mes-resumo";

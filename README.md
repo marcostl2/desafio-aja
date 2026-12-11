@@ -18,8 +18,13 @@ Usei o Codex para implementar as telas e testar o que acontece na fila e no fatu
 
 ## As duas telas
 
-- **Dashboard** compara o faturamento em períodos equivalentes, explica as variações e mostra os próximos atendimentos no calendário.
-- **Consultas** abre nas pendências de pagamento e permite consultar todos os agendamentos e atendimentos da base. **Ver detalhes** reúne os dados da consulta e dá acesso à baixa quando há um valor a conferir.
+O **Dashboard** compara o faturamento em períodos equivalentes, explica as variações e mostra os próximos atendimentos no calendário.
+
+![Dashboard de dezembro com R$ 56.393,00 de faturamento, insights do mês e calendário de atendimentos.](docs/screenshots/dashboard.png)
+
+A tela de **Consultas** abre nas pendências de pagamento e permite consultar todos os agendamentos e atendimentos da base. **Ver detalhes** reúne os dados da consulta e dá acesso à baixa quando há um valor a conferir.
+
+![Consultas na aba Pendentes, com R$ 64.107,00 a conferir e as primeiras consultas da fila.](docs/screenshots/consultas.png)
 
 ## Rodar localmente
 
@@ -32,15 +37,17 @@ npm run dev
 
 Abra `localhost:3000` no navegador.
 
+A prévia de compartilhamento usa o domínio de produção da Vercel. Para usar outro endereço, defina `SITE_URL` com a URL pública completa antes de rodar o build.
+
 ## Como testar um recebimento
 
 Imagine que a recepção conferiu um Pix de **R$ 2.690,00** da consulta `c0491` e precisa registrar esse pagamento.
 
-1. Em **Consultas**, abra a aba **Pendências** e busque `c0491`.
-2. Clique em **Ver detalhes** e depois em **Registrar recebimento**.
-3. Selecione **Pix** e clique em **Confirmar recebimento**.
+1. Em **Consultas**, abra a aba **Pendentes** e busque `c0491`.
+2. Abra os detalhes da consulta e selecione **Pix** em **Forma de pagamento**.
+3. Clique em **Registrar recebimento**. A confirmação aparece no topo da tela.
 
-A consulta sai de **Pendências** e aparece em **Pagas**. Ao voltar ao **Dashboard**, você vê que o saldo a conferir diminuiu em **R$ 2.690,00**. O registro fica salvo nesse navegador.
+A consulta sai de **Pendentes** e aparece em **Pagas**. Ao voltar ao **Dashboard**, você vê que o saldo a conferir diminuiu em **R$ 2.690,00**. O registro fica salvo nesse navegador.
 
 ## Verificação
 

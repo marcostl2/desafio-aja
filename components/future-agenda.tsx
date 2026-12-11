@@ -77,7 +77,6 @@ export function FutureAgenda() {
                           <time
                             className="agenda-day"
                             dateTime={date}
-                            data-past={date < cutoff || undefined}
                             aria-current={date === cutoff ? "date" : undefined}
                             aria-label={date === cutoff ? `Hoje, ${label}` : date > cutoff ? `${label}, sem agendamentos` : label}
                           >
